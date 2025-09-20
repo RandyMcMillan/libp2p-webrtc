@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useWebRTC } from '@/hooks/use-webrtc';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,10 +11,32 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function Settings() {
   const { localPeerId, isConnected } = useWebRTC();
-  const [autoConnect, setAutoConnect] = useState(true);
-  const [relayMode, setRelayMode] = useState(false);
-  const [customAddress, setCustomAddress] = useState('');
+  const [autoConnect, setAutoConnect] = useState(() => {
+    const saved = localStorage.getItem('p2p-autoConnect');
+    return saved !== null ? JSON.parse(saved) : true;
+  });
+  const [relayMode, setRelayMode] = useState(() => {
+    const saved = localStorage.getItem('p2p-relayMode');
+    return saved !== null ? JSON.parse(saved) : false;
+  });
+  const [customAddress, setCustomAddress] = useState(() => {
+    const saved = localStorage.getItem('p2p-customAddress');
+    return saved !== null ? saved : '';
+  });
   const { toast } = useToast();
+
+  // Persist settings to localStorage
+  useEffect(() => {
+    localStorage.setItem('p2p-autoConnect', JSON.stringify(autoConnect));
+  }, [autoConnect]);
+
+  useEffect(() => {
+    localStorage.setItem('p2p-relayMode', JSON.stringify(relayMode));
+  }, [relayMode]);
+
+  useEffect(() => {
+    localStorage.setItem('p2p-customAddress', customAddress);
+  }, [customAddress]);
 
   const copyPeerId = () => {
     navigator.clipboard.writeText(localPeerId);
@@ -42,6 +64,23 @@ export default function Settings() {
     toast({
       title: "Configuration exported",
       description: "Your configuration has been downloaded.",
+    });
+  };
+
+  const resetSettings = () => {
+    // Clear localStorage
+    localStorage.removeItem('p2p-autoConnect');
+    localStorage.removeItem('p2p-relayMode');
+    localStorage.removeItem('p2p-customAddress');
+    
+    // Reset state to defaults
+    setAutoConnect(true);
+    setRelayMode(false);
+    setCustomAddress('');
+    
+    toast({
+      title: "Settings reset",
+      description: "All settings have been reset to defaults.",
     });
   };
 
@@ -182,6 +221,7 @@ export default function Settings() {
             <Button
               variant="outline"
               className="w-full justify-start text-error border-error hover:bg-error hover:text-background"
+              onClick={resetSettings}
               data-testid="button-reset-settings"
             >
               <Trash2 className="mr-2" size={16} />

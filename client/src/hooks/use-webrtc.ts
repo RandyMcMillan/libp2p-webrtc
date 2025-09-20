@@ -49,13 +49,17 @@ export function useWebRTC() {
       }
     },
     onConnect: () => {
+      // Read relay mode setting from localStorage
+      const relayModeSetting = localStorage.getItem('p2p-relayMode');
+      const isRelay = relayModeSetting ? JSON.parse(relayModeSetting) : false;
+      
       // Register this peer with the signaling server
       sendWebSocketMessage({
         type: 'join',
         peerId: localPeerId,
         address: 'WebRTC Client',
         protocol: 'WebRTC',
-        isRelay: false
+        isRelay
       });
     }
   });
